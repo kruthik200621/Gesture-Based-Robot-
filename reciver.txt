@@ -1,0 +1,269 @@
+
+
+#include <LiquidCrystal.h>
+#include <stdio.h>
+#include <string.h>
+#include <Servo.h>
+
+
+
+LiquidCrystal lcd(6, 7, 5, 4, 3, 2);
+ unsigned char rcv,count,gchr,gchr1,robos='s';
+ char datamsg[30];
+ 
+int flex1=0,flex2=0;
+
+
+int sti=0;
+String inputString = "";         // a string to hold incoming data
+boolean stringComplete = false;  // whether the string is complete
+
+int stringcomplete=0;
+
+int memsx=0,memsy=0;
+
+long duration;
+int distanceCm, distanceInch;
+
+int dist1=0;
+
+
+int rf1 = A0;
+int rf2 = A1;
+int rf3 = A2;
+int rf4 = A3;
+
+int buzzer = A5;
+
+
+int m1a = 8;
+int m1b = 9;
+int m2a = 10;
+int m2b = 11;
+
+
+
+void okcheck()
+{
+  unsigned char rcr;
+  do{
+      rcr = Serial.read();
+    }while(rcr != 'K');
+}
+
+void beep()
+{
+  digitalWrite(buzzer, LOW);delay(2000);digitalWrite(buzzer, HIGH);delay(500);
+}
+void setup() 
+{
+  Serial.begin(9600);
+  //serialEvent();
+
+ 
+  pinMode(m1a, OUTPUT); // Sets the trigPin as an Output
+  pinMode(m1b, OUTPUT); // Sets the echoPin as an Input 
+  pinMode(m2a, OUTPUT); // Sets the trigPin as an Output
+  pinMode(m2b, OUTPUT); // Sets the echoPin as an Input 
+
+  pinMode(rf1, INPUT); // Sets the trigPin as an Output
+  pinMode(rf2, INPUT); // Sets the echoPin as an Input 
+  pinMode(rf3, INPUT); // Sets the trigPin as an Output
+  pinMode(rf4, INPUT); // Sets the echoPin as an Input 
+
+  pinMode(buzzer, OUTPUT);
+  
+  
+  digitalWrite(buzzer, HIGH);
+  digitalWrite(m1a,LOW);digitalWrite(m1b,LOW);
+  digitalWrite(m2a,LOW);digitalWrite(m2b,LOW);
+
+    
+
+  lcd.begin(16, 2);
+  lcd.print("Gesture Wireless");
+  lcd.setCursor(0,1);
+  lcd.print("   Robot  ");
+  delay(2000); 
+  //delay(1000);
+
+  lcd.clear();
+  lcd.setCursor(0,1);
+}
+int dista=0,dist2=0;
+int rtr1=0;
+void loop() 
+{
+
+ if(digitalRead(rf1) == HIGH && digitalRead(rf2) == HIGH && digitalRead(rf3) == HIGH && digitalRead(rf4) == HIGH)
+   {
+    digitalWrite(m1a,LOW);digitalWrite(m1b,LOW);
+    digitalWrite(m2a,LOW);digitalWrite(m2b,LOW);
+    
+    lcd.setCursor(0,1);lcd.print("Stop  ");
+    robos='s';
+   } 
+ if(digitalRead(rf1) == LOW && digitalRead(rf2) == HIGH && digitalRead(rf3) == HIGH && digitalRead(rf4) == HIGH)
+   {
+    digitalWrite(m1a,HIGH);digitalWrite(m1b,LOW);
+    digitalWrite(m2a,HIGH);digitalWrite(m2b,LOW);
+
+    lcd.setCursor(0,1);lcd.print("Front  ");
+    robos='m';
+   }  
+ if(digitalRead(rf1) == HIGH && digitalRead(rf2) == LOW && digitalRead(rf3) == HIGH && digitalRead(rf4) == HIGH)
+   {
+    digitalWrite(m1a,LOW);digitalWrite(m1b,HIGH);
+    digitalWrite(m2a,LOW);digitalWrite(m2b,HIGH);
+
+    lcd.setCursor(0,1);lcd.print("Back  ");
+    robos='m';
+   }  
+ if(digitalRead(rf1) == HIGH && digitalRead(rf2) == HIGH && digitalRead(rf3) == LOW && digitalRead(rf4) == HIGH)
+   {
+    digitalWrite(m1a,HIGH);digitalWrite(m1b,LOW);
+    digitalWrite(m2a,LOW);digitalWrite(m2b,HIGH);
+ 
+    lcd.setCursor(0,1);lcd.print("Left   ");
+    robos='m';
+   }  
+ if(digitalRead(rf1) == HIGH && digitalRead(rf2) == HIGH && digitalRead(rf3) == HIGH && digitalRead(rf4) == LOW)
+   {
+    digitalWrite(m1a,LOW);digitalWrite(m1b,HIGH);
+    digitalWrite(m2a,HIGH);digitalWrite(m2b,LOW);
+
+    lcd.setCursor(0,1);lcd.print("Right  ");
+    robos='m';
+   }        
+
+
+}
+
+
+
+
+void serialEvent() 
+{
+  while (Serial.available()) 
+        {
+         char inChar = (char)Serial.read();
+           //sti++;
+           //inputString += inChar;
+          if(inChar == '*')
+            {sti=1;
+              inputString += inChar;
+             //  stringComplete = true;
+             // gchr = inputString[sti-1] 
+            }
+          if(sti == 1)
+            {
+                inputString += inChar;
+            }
+          if(inChar == '#')
+            {sti=0;
+              gchr = inputString[2];
+              stringComplete = true;      
+            }        
+        }
+}
+
+int readSerial(char result[]) 
+{
+  int i = 0;
+  while (1) {
+    while (Serial.available() > 0) 
+    {
+      char inChar = Serial.read();
+      /*
+      if (inChar == '\n') 
+         {
+          result[i] = '\0';
+          Serial.flush();
+          return 0;
+         }
+      if (inChar != '\r')   
+         {
+          result[i] = inChar;
+          i++;
+         }*/
+
+      if (inChar == '#') 
+         {
+          result[i] = '\0';
+          Serial.flush();
+          return 0;
+         }
+      if (inChar != '#')   
+         {
+          result[i] = inChar;
+          i++;
+         }   
+    }
+  }
+}
+
+
+/*
+   sensorValue = analogRead(analogInPin);
+   sensorValue = (sensorValue/9.31);
+   lcd.setCursor(1,1); //rc
+   lcd.print(sensorValue);
+   Serial.print(sensorValue);
+ */
+
+
+void converts(unsigned int value)
+{
+  unsigned int a,b,c,d,e,f,g,h;
+
+      a=value/10000;
+      b=value%10000;
+      c=b/1000;
+      d=b%1000;
+      e=d/100;
+      f=d%100;
+      g=f/10;
+      h=f%10;
+
+
+      a=a|0x30;               
+      c=c|0x30;
+      e=e|0x30; 
+      g=g|0x30;              
+      h=h|0x30;
+    
+     
+   Serial.write(a);
+   Serial.write(c);
+   Serial.write(e); 
+   Serial.write(g);
+   Serial.write(h);
+}
+
+void convertl(unsigned int value)
+{
+  unsigned int a,b,c,d,e,f,g,h;
+
+      a=value/10000;
+      b=value%10000;
+      c=b/1000;
+      d=b%1000;
+      e=d/100;
+      f=d%100;
+      g=f/10;
+      h=f%10;
+
+
+      a=a|0x30;               
+      c=c|0x30;
+      e=e|0x30; 
+      g=g|0x30;              
+      h=h|0x30;
+    
+     
+   lcd.write(a);
+   lcd.write(c);
+   lcd.write(e); 
+   lcd.write(g);
+   lcd.write(h);
+}

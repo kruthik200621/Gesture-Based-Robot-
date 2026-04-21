@@ -1,0 +1,290 @@
+
+#include <LiquidCrystal.h>
+#include <stdio.h>
+#include <string.h>
+
+#include <Wire.h>
+
+
+LiquidCrystal lcd(6, 7, 5, 4, 3, 2);
+ unsigned char rcv,count,gchr,gchr1,robos='s';
+ char datamsg[30];
+
+
+ 
+int ADXL345 = 0x53;
+float X_out, Y_out, Z_out;
+
+
+int flex1=0,flex2=0;
+
+String inputString = "";         // a string to hold incoming data
+boolean stringComplete = false;  // whether the string is complete
+
+int stringcomplete=0;
+
+int memsx=0,memsy=0;
+
+long duration;
+int distanceCm, distanceInch;
+
+int dist1=0;
+
+
+int rf1 = 8;
+int rf2 = 9;
+int rf3 = 10;
+int rf4 = 11;
+
+
+void okcheck()
+{
+  unsigned char rcr;
+  do{
+      rcr = Serial.read();
+    }while(rcr != 'K');
+}
+
+
+ void adxl_345_init()
+ {
+   Wire.begin(); // Initiate the Wire library
+   // Set ADXL345 in measuring mode
+   Wire.beginTransmission(ADXL345); // Start communicating with the device 
+   Wire.write(0x2D); // Access/ talk to POWER_CTL Register - 0x2D
+   // Enable measurement
+   Wire.write(8); // (8dec -> 0000 1000 binary) Bit D3 High for measuring enable 
+   Wire.endTransmission();
+   delay(10);
+ }
+ void adxl_345_read()
+ {
+   // === Read acceleromter data === //
+  Wire.beginTransmission(ADXL345);
+  Wire.write(0x32); // Start with register 0x32 (ACCEL_XOUT_H)
+  Wire.endTransmission(false);
+  Wire.requestFrom(ADXL345, 6, true); // Read 6 registers total, each axis value is stored in 2 registers
+  X_out = ( Wire.read()| Wire.read() << 8); // X-axis value
+  //X_out = X_out/256; //For a range of +-2g, we need to divide the raw values by 256, according to the datasheet
+  Y_out = ( Wire.read()| Wire.read() << 8); // Y-axis value
+  //Y_out = Y_out/256;
+  Z_out = ( Wire.read()| Wire.read() << 8); // Z-axis value
+  //Z_out = Z_out/256;
+
+/*  
+  Serial.print("Xa= ");
+  Serial.print(X_out);
+  Serial.print("   Ya= ");
+  Serial.print(Y_out);
+  Serial.print("   Za= ");
+  Serial.println(Z_out);
+*/
+
+ }
+
+void setup() 
+{
+  Serial.begin(9600);serialEvent();
+
+   
+  pinMode(rf1, OUTPUT); // Sets the trigPin as an Output
+  pinMode(rf2, OUTPUT);
+  pinMode(rf3, OUTPUT);
+  pinMode(rf4, OUTPUT);
+  
+
+  lcd.begin(16, 2);
+  lcd.print("Gesture Wireless");
+  lcd.setCursor(0,1);
+  lcd.print("   Robot  ");
+  delay(2000); 
+
+  adxl_345_init();
+  
+  //delay(1000);
+
+  lcd.clear();
+  lcd.setCursor(0,1);
+}
+
+void loop() 
+{
+/* 
+ memsx = analogRead(A0);
+ lcd.setCursor(0,0);
+ convertl(memsx);
+ delay(100);
+
+ memsy = analogRead(A1);
+ lcd.setCursor(0,1);
+ convertl(memsy);
+ delay(100);
+*/
+     adxl_345_read();
+
+// if((memsx > 300 && memsx < 370) && (memsy > 300 && memsy < 370))
+ if((X_out > -175 && X_out < 175) && (Y_out > -175 && Y_out < 175))  
+   {
+    lcd.setCursor(10,1);
+    lcd.print("Stop   ");
+
+    digitalWrite(rf1, HIGH);digitalWrite(rf2, HIGH);digitalWrite(rf3, HIGH);digitalWrite(rf4, HIGH);
+   }
+ //if((memsx < 300)  && (memsy > 300 && memsy < 370))
+ if((X_out < -175) && (Y_out > -175 && Y_out < 175))  
+   {
+     lcd.setCursor(10,1);
+    lcd.print("Front  ");
+
+    digitalWrite(rf1, LOW);digitalWrite(rf2, HIGH);digitalWrite(rf3, HIGH);digitalWrite(rf4, HIGH);
+   } 
+ //if((memsx > 370)  && (memsy > 300 && memsy < 370))
+ if((X_out > 175) && (Y_out > -175 && Y_out < 175))   
+   {
+     lcd.setCursor(10,1);
+    lcd.print("Back   ");
+
+    digitalWrite(rf1, HIGH);digitalWrite(rf2, LOW);digitalWrite(rf3, HIGH);digitalWrite(rf4, HIGH);
+   }  
+ 
+ //if((memsy < 300)  && (memsx > 300 && memsx < 370))
+ if((X_out > -175 && X_out < 175) && (Y_out < -175)) 
+   {
+     lcd.setCursor(10,1);
+    lcd.print("Left   ");
+
+    digitalWrite(rf1, HIGH);digitalWrite(rf2, HIGH);digitalWrite(rf3, LOW);digitalWrite(rf4, HIGH);
+   } 
+ //if((memsy > 370)  && (memsx > 300 && memsx < 370))
+ if((X_out > -175 && X_out < 175) && (Y_out > 175))   
+   {
+     lcd.setCursor(10,1);
+    lcd.print("Right   ");
+
+    digitalWrite(rf1, HIGH);digitalWrite(rf2, HIGH);digitalWrite(rf3, HIGH);digitalWrite(rf4, LOW);
+   }    
+
+
+
+}
+
+
+
+
+void serialEvent() 
+{
+  while (Serial.available() > 0) 
+        {         
+         char inChar = (char)Serial.read();
+            inputString += inChar;
+             if(inChar == '#')
+                {
+                  stringcomplete=1;
+                  Serial.flush();
+          //return 0;
+                  //return 
+                  //break;
+                }
+        }
+}
+
+int readSerial(char result[]) 
+{
+  int i = 0;
+  while (1) {
+    while (Serial.available() > 0) 
+    {
+      char inChar = Serial.read();
+      /*
+      if (inChar == '\n') 
+         {
+          result[i] = '\0';
+          Serial.flush();
+          return 0;
+         }
+      if (inChar != '\r')   
+         {
+          result[i] = inChar;
+          i++;
+         }*/
+
+      if (inChar == '#') 
+         {
+          result[i] = '\0';
+          Serial.flush();
+          return 0;
+         }
+      if (inChar != '#')   
+         {
+          result[i] = inChar;
+          i++;
+         }   
+    }
+  }
+}
+
+
+/*
+   sensorValue = analogRead(analogInPin);
+   sensorValue = (sensorValue/9.31);
+   lcd.setCursor(1,1); //rc
+   lcd.print(sensorValue);
+   Serial.print(sensorValue);
+ */
+
+
+void converts(unsigned int value)
+{
+  unsigned int a,b,c,d,e,f,g,h;
+
+      a=value/10000;
+      b=value%10000;
+      c=b/1000;
+      d=b%1000;
+      e=d/100;
+      f=d%100;
+      g=f/10;
+      h=f%10;
+
+
+      a=a|0x30;               
+      c=c|0x30;
+      e=e|0x30; 
+      g=g|0x30;              
+      h=h|0x30;
+    
+     
+   Serial.write(a);
+   Serial.write(c);
+   Serial.write(e); 
+   Serial.write(g);
+   Serial.write(h);
+}
+
+void convertl(unsigned int value)
+{
+  unsigned int a,b,c,d,e,f,g,h;
+
+      a=value/10000;
+      b=value%10000;
+      c=b/1000;
+      d=b%1000;
+      e=d/100;
+      f=d%100;
+      g=f/10;
+      h=f%10;
+
+
+      a=a|0x30;               
+      c=c|0x30;
+      e=e|0x30; 
+      g=g|0x30;              
+      h=h|0x30;
+    
+     
+   lcd.write(a);
+   lcd.write(c);
+   lcd.write(e); 
+   lcd.write(g);
+   lcd.write(h);
+}
